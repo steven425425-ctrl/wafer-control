@@ -349,7 +349,8 @@
               <label for="batchDateInput">批次更新時間：</label>
               <input type="text" id="batchDateInput" placeholder="YYYY/MM/DD" maxlength="20" />
               <button type="button" class="btn btn-subtle btn-sm" id="btnUseToday">填入今日</button>
-              <button type="button" class="btn btn-primary btn-sm" id="btnApplyBatchDate">套用到全部列</button>
+              <button type="button" class="btn btn-primary btn-sm" id="btnApplyBatchDate">套用到已更動列 (0)</button>
+              <button type="button" class="btn btn-ghost btn-sm hidden" id="btnClearModifiedRows" title="清除所有已更動標記">清除標記</button>
             </div>
             <div class="rows-toolbar-right">
               <button type="button" class="btn btn-ghost btn-sm" id="btnAddRow">＋ 新增 Wafer 列</button>
@@ -361,7 +362,7 @@
             <table class="admin-table admin-rows-table">
               <thead>
                 <tr>
-                  <th style="width:46px;">#</th>
+                  <th style="width:66px;">#</th>
                   <th>wafer 名稱</th>
                   <th style="width:86px;">PCS</th>
                   <th style="width:136px;">更新時間</th>
