@@ -17,6 +17,12 @@
     tools: { label: "使用機台", field: "tool", listId: "listTools", countId: "countTools" },
     users: { label: "使用者", field: "user", listId: "listUsers", countId: "countUsers" }
   };
+  const STATUS_ROW_CLASS_MAP = {
+    "使用中": "row-status-in-use",
+    "待送洗": "row-status-pending-clean",
+    "送洗中": "row-status-cleaning"
+  };
+  const ALL_STATUS_ROW_CLASSES = Object.values(STATUS_ROW_CLASS_MAP);
 
   const Remote = window.Remote;
   let state = Store.createEmptyState();
@@ -35,6 +41,7 @@
   let activePopoverCol = null;
   let noteTimers = {};
   let editingOption = null; // { type, index }
+  const modifiedRowIds = new Set();
 
   // DOM 參照
   const el = {
@@ -85,6 +92,7 @@
     batchDateInput: document.getElementById("batchDateInput"),
     btnUseToday: document.getElementById("btnUseToday"),
     btnApplyBatchDate: document.getElementById("btnApplyBatchDate"),
+    btnClearModifiedRows: document.getElementById("btnClearModifiedRows"),
     btnAddRow: document.getElementById("btnAddRow"),
     btnClearSelections: document.getElementById("btnClearSelections"),
     adminRowsTableBody: document.getElementById("adminRowsTableBody"),
@@ -99,6 +107,41 @@
     btnFactoryReset: document.getElementById("btnFactoryReset"),
     toastContainer: document.getElementById("toastContainer")
   };
+
+  function getRowStatusClass(status) {
+    return STATUS_ROW_CLASS_MAP[String(status || "").trim()] || "";
+  }
+
+  function applyRowStatusClass(tr, status) {
+    if (!tr) return;
+    tr.classList.remove(...ALL_STATUS_ROW_CLASSES);
+    const cls = getRowStatusClass(status);
+    if (cls) tr.classList.add(cls);
+  }
+
+  function getValidModifiedRowIds() {
+    const existing = new Set(state.rows.map((r) => r.id));
+    for (const id of Array.from(modifiedRowIds)) {
+      if (!existing.has(id)) modifiedRowIds.delete(id);
+    }
+    return modifiedRowIds;
+  }
+
+  function updateBatchDateButton() {
+    const count = getValidModifiedRowIds().size;
+    if (el.btnApplyBatchDate) {
+      el.btnApplyBatchDate.textContent = `套用到已更動列 (${count})`;
+    }
+    if (el.btnClearModifiedRows) {
+      el.btnClearModifiedRows.classList.toggle("hidden", count === 0);
+    }
+  }
+
+  function markRowModified(rowId) {
+    if (!rowId) return;
+    modifiedRowIds.add(rowId);
+    updateBatchDateButton();
+  }
 
   // ---- 共用資料同步 ----
   function friendlyError(err) {
@@ -370,8 +413,11 @@
       const isGroupStart = showGroupBorder && idx > 0 && row.name !== prevName;
       prevName = row.name;
       const lotInfo = Store.resolveLotId(row, state.lotRules);
+      const rowClasses = [isGroupStart ? "group-start" : "", getRowStatusClass(row.status)]
+        .filter(Boolean)
+        .join(" ");
 
-      return `<tr data-row-id="${escapeHtml(row.id)}" class="${isGroupStart ? "group-start" : ""}">
+      return `<tr data-row-id="${escapeHtml(row.id)}" class="${rowClasses}">
         <td class="cell-name">${escapeHtml(row.name)}</td>
         <td class="cell-lot">${createLotBadgeHtml(lotInfo)}</td>
         <td class="cell-pcs">${escapeHtml(row.pcs)}</td>
@@ -410,9 +456,16 @@
     if (!row) return;
 
     const field = target.dataset.field;
+    const prevValue = row[field];
     row[field] = target.value;
     target.classList.toggle("is-filled", Boolean(row[field]));
     target.classList.toggle("is-empty", !row[field]);
+    if (field === "status") {
+      applyRowStatusClass(tr, row.status);
+    }
+    if (row[field] !== prevValue) {
+      markRowModified(row.id);
+    }
 
     saveSelection(row.id, field, row[field]);
     // 立即更新該列 LOT ID（維持不重新渲染整張表，確保焦點不跳動）
@@ -437,6 +490,9 @@
     const row = state.rows.find((r) => r.id === rowId);
     if (!row) return;
 
+    if (target.value !== row.note) {
+      markRowModified(rowId);
+    }
     row.note = target.value;
     clearTimeout(noteTimers[rowId]);
     noteTimers[rowId] = setTimeout(() => {
@@ -829,7 +885,10 @@
       items[idx] = newVal;
       // 同步更新資料列
       state.rows.forEach((row) => {
-        if (row[meta.field] === oldVal) row[meta.field] = newVal;
+        if (row[meta.field] === oldVal) {
+          row[meta.field] = newVal;
+          if (newVal !== oldVal) markRowModified(row.id);
+        }
       });
       // 若為狀態，同步更新 LOT ID 對照規則鍵名
       if (type === "statuses" && newVal !== oldVal) {
@@ -862,7 +921,10 @@
 
       items.splice(idx, 1);
       state.rows.forEach((row) => {
-        if (row[meta.field] === targetVal) row[meta.field] = "";
+        if (row[meta.field] === targetVal) {
+          row[meta.field] = "";
+          markRowModified(row.id);
+        }
       });
       if (type === "statuses") {
         Object.keys(state.lotRules).forEach((key) => {
@@ -958,14 +1020,20 @@
 
   // 分頁 3：Wafer 列與更新時間管理
   function renderAdminRows() {
+    const validModified = getValidModifiedRowIds();
     el.adminRowsTableBody.innerHTML = state.rows.map((row, idx) => {
       const summary = [
         `狀態：${row.status || "—"}`,
         `機台：${row.tool || "—"}`,
         `使用者：${row.user || "—"}`
       ].join("\n");
-      return `<tr data-admin-row-id="${escapeHtml(row.id)}">
-        <td style="color:var(--text-muted);font-variant-numeric:tabular-nums;">${idx + 1}</td>
+      const statusCls = getRowStatusClass(row.status);
+      const isModified = validModified.has(row.id);
+      return `<tr data-admin-row-id="${escapeHtml(row.id)}" class="${statusCls}">
+        <td class="admin-row-index">
+          <div>${idx + 1}</div>
+          ${isModified ? '<span class="row-modified-badge">已更動</span>' : ""}
+        </td>
         <td><input type="text" data-row-field="name" value="${escapeHtml(row.name)}" /></td>
         <td><input type="number" data-row-field="pcs" min="0" value="${escapeHtml(row.pcs)}" /></td>
         <td><input type="text" data-row-field="updatedAt" value="${escapeHtml(row.updatedAt)}" placeholder="YYYY/MM/DD" /></td>
@@ -976,6 +1044,7 @@
         </td>
       </tr>`;
     }).join("");
+    updateBatchDateButton();
   }
 
   el.adminRowsTableBody.addEventListener("change", (e) => {
@@ -986,11 +1055,22 @@
     const row = state.rows.find((r) => r.id === tr.dataset.adminRowId);
     if (!row) return;
 
+    const prevValue = row[field];
     if (field === "pcs") {
       row.pcs = Math.max(0, Number(input.value) || 0);
       input.value = String(row.pcs);
     } else {
       row[field] = input.value.trim();
+    }
+    if (field !== "updatedAt" && row[field] !== prevValue) {
+      markRowModified(row.id);
+      const idxCell = tr.querySelector(".admin-row-index");
+      if (idxCell && !idxCell.querySelector(".row-modified-badge")) {
+        const badge = document.createElement("span");
+        badge.className = "row-modified-badge";
+        badge.textContent = "已更動";
+        idxCell.appendChild(badge);
+      }
     }
     persist();
     renderTable();
@@ -1009,6 +1089,7 @@
     const row = state.rows[idx];
     if (!confirm(`確定刪除第 ${idx + 1} 列「${row.name}」嗎？`)) return;
     state.rows.splice(idx, 1);
+    modifiedRowIds.delete(row.id);
     persist();
     renderAdminRows();
     renderTable();
@@ -1025,12 +1106,30 @@
       showToast("請先輸入日期（例如 2026/12/27）", "warn");
       return;
     }
-    if (!confirm(`確定將全部 ${state.rows.length} 列的更新時間都修改為「${val}」嗎？`)) return;
-    state.rows.forEach((r) => { r.updatedAt = val; });
+    const targetIds = getValidModifiedRowIds();
+    if (targetIds.size === 0) {
+      showToast("目前沒有更動過的資料列，無法套用", "warn");
+      return;
+    }
+    if (!confirm(`確定將已更動的 ${targetIds.size} 列更新時間修改為「${val}」嗎？`)) return;
+    let updatedCount = 0;
+    state.rows.forEach((r) => {
+      if (targetIds.has(r.id)) {
+        r.updatedAt = val;
+        updatedCount++;
+      }
+    });
+    modifiedRowIds.clear();
     persist();
     renderAdminRows();
     renderTable();
-    showToast(`已批次更新所有列的更新時間為「${val}」`);
+    showToast(`已更新 ${updatedCount} 筆已更動列的更新時間為「${val}」`);
+  });
+
+  el.btnClearModifiedRows.addEventListener("click", () => {
+    modifiedRowIds.clear();
+    renderAdminRows();
+    showToast("已清除所有列的更動標記");
   });
 
   el.btnAddRow.addEventListener("click", () => {
@@ -1046,6 +1145,7 @@
       user: "",
       note: ""
     });
+    markRowModified(newId);
     persist();
     renderAdminRows();
     renderTable();
@@ -1057,6 +1157,9 @@
   el.btnClearSelections.addEventListener("click", () => {
     if (!confirm("確定重置所有資料列的「狀態、使用機台、使用者、備註」嗎？（保留 Wafer 列、下拉選項與規則）")) return;
     state.rows.forEach((r) => {
+      if (r.status || r.tool || r.user || r.note) {
+        markRowModified(r.id);
+      }
       r.status = "";
       r.tool = "";
       r.user = "";
@@ -1134,6 +1237,7 @@
         }
         state = Store.sanitizeState(parsed);
         if (state.rows.length === 0) throw new Error("沒有資料列");
+        modifiedRowIds.clear();
         persist(true);
         columnFilters = {};
         sortConfig = { col: null, dir: null };
@@ -1180,6 +1284,7 @@
   el.btnFactoryReset.addEventListener("click", () => {
     if (!confirm("確定還原為出廠預設嗎？\n所有自訂下拉選項、規則、獨立 LOT ID 與備註將被清除！")) return;
     state = Store.createFactoryResetState();
+    modifiedRowIds.clear();
     persist(true);
     columnFilters = {};
     sortConfig = { col: null, dir: null };
