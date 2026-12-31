@@ -618,17 +618,41 @@ html, body {
   white-space: nowrap;
 }
 
-.lot-source-tag {
+.lot-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
   font-family: var(--font-sans);
-  font-size: 10.5px;
+  font-size: 11px;
   line-height: 1.2;
-  padding: 2px 6px;
-  border-radius: 4px;
-  background: rgba(56, 189, 248, 0.25);
-  color: #bae6fd;
+  padding: 2px 7px;
+  border-radius: 5px;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  background: rgba(56, 189, 248, 0.22);
+  color: #e0f2fe;
   font-weight: 600;
+  cursor: pointer;
   flex-shrink: 0;
   white-space: nowrap;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.1s ease;
+}
+.lot-copy-btn svg {
+  width: 11px;
+  height: 11px;
+  flex-shrink: 0;
+}
+.lot-copy-btn:hover {
+  background: rgba(56, 189, 248, 0.36);
+  border-color: rgba(125, 211, 252, 0.8);
+  color: #ffffff;
+}
+.lot-copy-btn:active {
+  transform: scale(0.96);
+}
+.lot-copy-btn.is-copied {
+  background: #ffffff;
+  border-color: #ffffff;
+  color: #167942;
 }
 
 .lot-missing {
@@ -1267,71 +1291,256 @@ html, body {
   white-space: nowrap;
 }
 
-/* 依狀態區分整列底色（前台主表格 & 後台 Wafer 列同步套用） */
+/* 依狀態區分整列底色（純淨綠／黃／紅底色，列內元件同色系微透，不出現藍底或黑塊） */
 .wafer-table tbody tr.row-status-in-use,
 .admin-rows-table tbody tr.row-status-in-use {
-  background: rgba(16, 74, 53, 0.88);
+  background: #167942;
 }
 .wafer-table tbody tr.row-status-in-use:hover,
 .admin-rows-table tbody tr.row-status-in-use:hover {
-  background: rgba(20, 96, 68, 0.94);
+  background: #1a8c4d;
+}
+.wafer-table tbody tr.row-status-in-use td,
+.admin-rows-table tbody tr.row-status-in-use td {
+  border-bottom-color: rgba(255, 255, 255, 0.18);
+  border-right-color: rgba(255, 255, 255, 0.12);
 }
 .wafer-table tbody tr.row-status-in-use td:first-child,
 .admin-rows-table tbody tr.row-status-in-use td:first-child {
-  box-shadow: inset 4px 0 0 #34d399;
+  box-shadow: inset 4px 0 0 #4ade80;
 }
 
 .wafer-table tbody tr.row-status-pending-clean,
 .admin-rows-table tbody tr.row-status-pending-clean {
-  background: rgba(96, 76, 14, 0.88);
+  background: #e0b024;
 }
 .wafer-table tbody tr.row-status-pending-clean:hover,
 .admin-rows-table tbody tr.row-status-pending-clean:hover {
-  background: rgba(122, 96, 18, 0.94);
+  background: #eab92c;
+}
+.wafer-table tbody tr.row-status-pending-clean td,
+.admin-rows-table tbody tr.row-status-pending-clean td {
+  border-bottom-color: rgba(24, 24, 27, 0.15);
+  border-right-color: rgba(24, 24, 27, 0.1);
 }
 .wafer-table tbody tr.row-status-pending-clean td:first-child,
 .admin-rows-table tbody tr.row-status-pending-clean td:first-child {
-  box-shadow: inset 4px 0 0 #facc15;
+  box-shadow: inset 4px 0 0 #92400e;
 }
 
 .wafer-table tbody tr.row-status-cleaning,
 .admin-rows-table tbody tr.row-status-cleaning {
-  background: rgba(102, 24, 34, 0.88);
+  background: #b9252c;
 }
 .wafer-table tbody tr.row-status-cleaning:hover,
 .admin-rows-table tbody tr.row-status-cleaning:hover {
-  background: rgba(130, 31, 44, 0.94);
+  background: #cc2c34;
+}
+.wafer-table tbody tr.row-status-cleaning td,
+.admin-rows-table tbody tr.row-status-cleaning td {
+  border-bottom-color: rgba(255, 255, 255, 0.18);
+  border-right-color: rgba(255, 255, 255, 0.12);
 }
 .wafer-table tbody tr.row-status-cleaning td:first-child,
 .admin-rows-table tbody tr.row-status-cleaning td:first-child {
-  box-shadow: inset 4px 0 0 #f87171;
+  box-shadow: inset 4px 0 0 #fca5a5;
 }
 
-/* 確保狀態列中的次要文字在綠／黃／紅底上維持清晰可讀 */
-.wafer-table tbody tr[class*="row-status-"] .cell-date,
-.admin-rows-table tbody tr[class*="row-status-"] .admin-row-summary,
-.admin-rows-table tbody tr[class*="row-status-"] .admin-row-index {
-  color: rgba(241, 245, 249, 0.86);
+/* 綠列（使用中）＆ 紅列（送洗中）：純白文字＋同色微透亮元件 */
+.wafer-table tbody tr.row-status-in-use .cell-name,
+.wafer-table tbody tr.row-status-in-use .cell-pcs,
+.wafer-table tbody tr.row-status-in-use .cell-date,
+.wafer-table tbody tr.row-status-in-use .cell-note-input,
+.admin-rows-table tbody tr.row-status-in-use .admin-row-summary,
+.admin-rows-table tbody tr.row-status-in-use .admin-row-index,
+.wafer-table tbody tr.row-status-cleaning .cell-name,
+.wafer-table tbody tr.row-status-cleaning .cell-pcs,
+.wafer-table tbody tr.row-status-cleaning .cell-date,
+.wafer-table tbody tr.row-status-cleaning .cell-note-input,
+.admin-rows-table tbody tr.row-status-cleaning .admin-row-summary,
+.admin-rows-table tbody tr.row-status-cleaning .admin-row-index {
+  color: #ffffff;
 }
-.wafer-table tbody tr[class*="row-status-"] .cell-note-input::placeholder {
-  color: rgba(241, 245, 249, 0.45);
+.wafer-table tbody tr.row-status-in-use .cell-note-input::placeholder,
+.wafer-table tbody tr.row-status-cleaning .cell-note-input::placeholder {
+  color: rgba(255, 255, 255, 0.65);
+}
+.wafer-table tbody tr.row-status-in-use .cell-note-input:hover,
+.wafer-table tbody tr.row-status-cleaning .cell-note-input:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+.wafer-table tbody tr.row-status-in-use .cell-note-input:focus,
+.wafer-table tbody tr.row-status-cleaning .cell-note-input:focus {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.72);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.22);
 }
 
-/* 前台狀態下拉選單搭配該列色系微調 */
-.wafer-table tbody tr.row-status-in-use select[data-field="status"] {
-  background-color: rgba(6, 58, 42, 0.92);
-  border-color: rgba(52, 211, 153, 0.65);
-  color: #d1fae5;
+.wafer-table tbody tr.row-status-in-use .cell-select,
+.wafer-table tbody tr.row-status-cleaning .cell-select {
+  background-color: rgba(255, 255, 255, 0.14);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M3 4.5L6 7.5L9 4.5' stroke='%23ffffff' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  border-color: rgba(255, 255, 255, 0.32);
+  color: #ffffff;
 }
-.wafer-table tbody tr.row-status-pending-clean select[data-field="status"] {
-  background-color: rgba(74, 56, 8, 0.92);
-  border-color: rgba(250, 204, 21, 0.65);
-  color: #fef3c7;
+.wafer-table tbody tr.row-status-in-use .cell-select.is-empty,
+.wafer-table tbody tr.row-status-cleaning .cell-select.is-empty {
+  color: rgba(255, 255, 255, 0.76);
 }
-.wafer-table tbody tr.row-status-cleaning select[data-field="status"] {
-  background-color: rgba(78, 16, 24, 0.92);
-  border-color: rgba(248, 113, 113, 0.65);
-  color: #fee2e2;
+.wafer-table tbody tr.row-status-in-use .cell-select.is-filled,
+.wafer-table tbody tr.row-status-cleaning .cell-select.is-filled {
+  background-color: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.42);
+  color: #ffffff;
+}
+.wafer-table tbody tr.row-status-in-use .cell-select:hover,
+.wafer-table tbody tr.row-status-cleaning .cell-select:hover {
+  background-color: rgba(255, 255, 255, 0.26);
+  border-color: rgba(255, 255, 255, 0.62);
+}
+
+.wafer-table tbody tr.row-status-in-use .lot-ready {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.48);
+  color: #ffffff;
+  box-shadow: none;
+}
+.wafer-table tbody tr.row-status-in-use .lot-copy-btn {
+  background: rgba(255, 255, 255, 0.22);
+  border-color: rgba(255, 255, 255, 0.48);
+  color: #ffffff;
+}
+.wafer-table tbody tr.row-status-in-use .lot-copy-btn:hover {
+  background: rgba(255, 255, 255, 0.36);
+  border-color: #ffffff;
+  color: #ffffff;
+}
+.wafer-table tbody tr.row-status-in-use .lot-copy-btn.is-copied {
+  background: #ffffff;
+  border-color: #ffffff;
+  color: #167942;
+}
+.wafer-table tbody tr.row-status-in-use .lot-pending,
+.wafer-table tbody tr.row-status-cleaning .lot-pending {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.34);
+  color: rgba(255, 255, 255, 0.85);
+}
+.wafer-table tbody tr.row-status-in-use .lot-missing {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: #fef08a;
+  color: #fef9c3;
+}
+
+.admin-rows-table tbody tr.row-status-in-use input,
+.admin-rows-table tbody tr.row-status-cleaning input {
+  background: rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.34);
+  color: #ffffff;
+}
+.admin-rows-table tbody tr.row-status-in-use input::placeholder,
+.admin-rows-table tbody tr.row-status-cleaning input::placeholder {
+  color: rgba(255, 255, 255, 0.66);
+}
+.admin-rows-table tbody tr.row-status-in-use input:focus,
+.admin-rows-table tbody tr.row-status-cleaning input:focus {
+  background: rgba(255, 255, 255, 0.24);
+  border-color: #ffffff;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.22);
+}
+.admin-rows-table tbody tr.row-status-in-use .mini-btn,
+.admin-rows-table tbody tr.row-status-cleaning .mini-btn {
+  background: rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.34);
+  color: #ffffff;
+}
+.admin-rows-table tbody tr.row-status-in-use .mini-btn:hover,
+.admin-rows-table tbody tr.row-status-cleaning .mini-btn:hover {
+  background: rgba(255, 255, 255, 0.28);
+  border-color: #ffffff;
+}
+.admin-rows-table tbody tr.row-status-in-use .row-modified-badge,
+.admin-rows-table tbody tr.row-status-cleaning .row-modified-badge {
+  background: rgba(255, 255, 255, 0.24);
+  border-color: rgba(255, 255, 255, 0.6);
+  color: #ffffff;
+}
+
+/* 黃列（待送洗）：深炭字＋同色透白元件，維持純黃色且高對比清晰 */
+.wafer-table tbody tr.row-status-pending-clean .cell-name,
+.wafer-table tbody tr.row-status-pending-clean .cell-pcs,
+.wafer-table tbody tr.row-status-pending-clean .cell-date,
+.wafer-table tbody tr.row-status-pending-clean .cell-note-input,
+.admin-rows-table tbody tr.row-status-pending-clean .admin-row-summary,
+.admin-rows-table tbody tr.row-status-pending-clean .admin-row-index {
+  color: #18181b;
+}
+.wafer-table tbody tr.row-status-pending-clean .cell-note-input::placeholder {
+  color: rgba(24, 24, 27, 0.54);
+}
+.wafer-table tbody tr.row-status-pending-clean .cell-note-input:hover {
+  background: rgba(255, 255, 255, 0.26);
+  border-color: rgba(24, 24, 27, 0.24);
+}
+.wafer-table tbody tr.row-status-pending-clean .cell-note-input:focus {
+  background: rgba(255, 255, 255, 0.45);
+  border-color: rgba(24, 24, 27, 0.55);
+  box-shadow: 0 0 0 2px rgba(24, 24, 27, 0.16);
+}
+
+.wafer-table tbody tr.row-status-pending-clean .cell-select {
+  background-color: rgba(255, 255, 255, 0.28);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M3 4.5L6 7.5L9 4.5' stroke='%2318181b' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  border-color: rgba(24, 24, 27, 0.26);
+  color: #18181b;
+}
+.wafer-table tbody tr.row-status-pending-clean .cell-select.is-empty {
+  color: rgba(24, 24, 27, 0.64);
+}
+.wafer-table tbody tr.row-status-pending-clean .cell-select.is-filled {
+  background-color: rgba(255, 255, 255, 0.36);
+  border-color: rgba(24, 24, 27, 0.34);
+  color: #18181b;
+}
+.wafer-table tbody tr.row-status-pending-clean .cell-select:hover {
+  background-color: rgba(255, 255, 255, 0.48);
+  border-color: rgba(24, 24, 27, 0.48);
+}
+
+.wafer-table tbody tr.row-status-pending-clean .lot-pending {
+  background: rgba(255, 255, 255, 0.24);
+  border-color: rgba(24, 24, 27, 0.28);
+  color: rgba(24, 24, 27, 0.72);
+}
+
+.admin-rows-table tbody tr.row-status-pending-clean input {
+  background: rgba(255, 255, 255, 0.3);
+  border-color: rgba(24, 24, 27, 0.24);
+  color: #18181b;
+}
+.admin-rows-table tbody tr.row-status-pending-clean input::placeholder {
+  color: rgba(24, 24, 27, 0.54);
+}
+.admin-rows-table tbody tr.row-status-pending-clean input:focus {
+  background: rgba(255, 255, 255, 0.5);
+  border-color: rgba(24, 24, 27, 0.6);
+  box-shadow: 0 0 0 3px rgba(24, 24, 27, 0.14);
+}
+.admin-rows-table tbody tr.row-status-pending-clean .mini-btn {
+  background: rgba(255, 255, 255, 0.3);
+  border-color: rgba(24, 24, 27, 0.28);
+  color: #18181b;
+}
+.admin-rows-table tbody tr.row-status-pending-clean .mini-btn:hover {
+  background: rgba(255, 255, 255, 0.52);
+  border-color: rgba(24, 24, 27, 0.55);
+  color: #09090b;
+}
+.admin-rows-table tbody tr.row-status-pending-clean .row-modified-badge {
+  background: rgba(255, 255, 255, 0.45);
+  border-color: rgba(24, 24, 27, 0.38);
+  color: #18181b;
 }
 
 /* Rows toolbar */

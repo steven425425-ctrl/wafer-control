@@ -317,9 +317,15 @@
 
   function createLotBadgeHtml(lotInfo) {
     if (lotInfo.state === "ready") {
-      return `<span class="lot-pill lot-ready" title="資料來源：${escapeHtml(lotInfo.source)}（${escapeHtml(lotInfo.text)}）">
+      return `<span class="lot-pill lot-ready" title="LOT ID：${escapeHtml(lotInfo.text)}（來源：${escapeHtml(lotInfo.source)}）">
         <span class="lot-text">${escapeHtml(lotInfo.text)}</span>
-        <span class="lot-source-tag">${escapeHtml(lotInfo.source)}</span>
+        <button type="button" class="lot-copy-btn" data-copy-lot="${escapeHtml(lotInfo.text)}" title="一鍵複製 LOT ID：${escapeHtml(lotInfo.text)}" aria-label="複製 LOT ID ${escapeHtml(lotInfo.text)}">
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <rect x="5.5" y="5.5" width="8" height="8" rx="1.5" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M10.5 5.5V3.8A1.3 1.3 0 0 0 9.2 2.5H3.8A1.3 1.3 0 0 0 2.5 3.8v5.4a1.3 1.3 0 0 0 1.3 1.3h1.7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          <span>複製</span>
+        </button>
       </span>`;
     }
     if (lotInfo.state === "missing") {
@@ -498,6 +504,54 @@
     noteTimers[rowId] = setTimeout(() => {
       saveSelection(rowId, "note", row.note);
     }, 500);
+  });
+
+  async function copyTextToClipboard(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch (e) {
+        // fallback below
+      }
+    }
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    ta.style.pointerEvents = "none";
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try {
+      ok = document.execCommand("copy");
+    } catch (e) {
+      ok = false;
+    }
+    ta.remove();
+    return ok;
+  }
+
+  el.tableBody.addEventListener("click", async (e) => {
+    const btn = e.target.closest(".lot-copy-btn");
+    if (!btn) return;
+    const lotText = btn.dataset.copyLot || "";
+    if (!lotText) return;
+    const ok = await copyTextToClipboard(lotText);
+    if (!ok) {
+      showToast("複製失敗，請手動選取 LOT ID", "error");
+      return;
+    }
+    const label = btn.querySelector("span");
+    if (label) label.textContent = "已複製";
+    btn.classList.add("is-copied");
+    clearTimeout(btn._copiedTimer);
+    btn._copiedTimer = setTimeout(() => {
+      if (label) label.textContent = "複製";
+      btn.classList.remove("is-copied");
+    }, 1400);
+    showToast(`已複製 LOT ID：${lotText}`);
   });
 
   // 搜尋與篩選列
